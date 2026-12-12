@@ -32,18 +32,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # ---------- Sources ----------
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with: { repository: uselupa/lupa-protocol, ref: "${{ env.PARTS_REF }}", path: .ws/lupa-protocol }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: uselupa/lupa-agent-java, ref: "${{ env.PARTS_REF }}", path: .ws/lupa-agent-java }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: uselupa/lupa-server, ref: "${{ env.PARTS_REF }}", path: .ws/lupa-server }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: uselupa/lupa-spring-boot-starter, ref: "${{ env.PARTS_REF }}", path: .ws/lupa-spring-boot-starter }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: uselupa/lupa-agent-python, ref: "${{ env.PARTS_REF }}", path: .ws/lupa-agent-python }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: uselupa/lupa-examples, ref: "${{ env.PARTS_REF }}", path: .ws/lupa-examples }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21", cache: maven }
@@ -174,7 +174,7 @@ jobs:
     needs: build-check-release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
       - name: Update the Homebrew formula
