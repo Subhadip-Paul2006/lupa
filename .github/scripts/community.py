@@ -3,15 +3,18 @@
   community.py draw DIR   a card for everyone with a merged pull request, and the wall of contributors
   community.py act        assigns issues to the people whose open pull request closes them, and thanks
                           people for their first merged pull request (--dry-run only says what it would do)
+  community.py board      puts open issues of every Lupa repository on the roadmap board; needs PROJECT_TOKEN,
+                          a token that may write the organisation's projects
 
-Pull requests are read from every public Lupa repository; issues live in uselupa/lupa only. The
+Pull requests are read from every public Lupa repository; only issues in uselupa/lupa are assigned. The
 script never runs or checks out anything from a pull request."""
 import base64, json, os, re, sys, urllib.error, urllib.request
 
 ORG, HOME = "uselupa", "uselupa/lupa"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 RAW = f"https://raw.githubusercontent.com/{HOME}/community"
-BOARD = f"https://github.com/orgs/{ORG}/projects/2"
+BOARD_NUMBER = 2
+BOARD = f"https://github.com/orgs/{ORG}/projects/{BOARD_NUMBER}"
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 
 from stats_svg import FOX
@@ -22,11 +25,11 @@ authorAssociation author{login __typename avatarUrl(size:160)}
 closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}}}}}}}"""
 
 
-def api(path, data=None):
+def api(path, data=None, token=TOKEN):
     req = urllib.request.Request("https://api.github.com/" + path, headers={"Accept": "application/vnd.github+json"},
                                  data=None if data is None else json.dumps(data).encode())
-    if TOKEN:
-        req.add_header("Authorization", "Bearer " + TOKEN)
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
@@ -160,5 +163,33 @@ def act(dry):
             print(f"thanked {p['login']} on #{place}")
 
 
+def board(dry):
+    token = os.environ.get("PROJECT_TOKEN", "")
+    if not token:
+        print("::notice::No PROJECT_TOKEN secret: issues of the other repositories were not put on the board")
+        return
+
+    def graphql(query, **variables):
+        answer = api("graphql", {"query": query, "variables": variables}, token)
+        if answer.get("errors"):
+            raise SystemExit("::error::" + "; ".join(e["message"] for e in answer["errors"]))
+        return answer["data"]
+
+    found = graphql("""query($org:String!,$board:Int!){organization(login:$org){projectV2(number:$board){id}
+repositories(first:30,privacy:PUBLIC){nodes{nameWithOwner issues(first:100,states:OPEN,orderBy:{field:CREATED_AT,direction:DESC}){nodes{
+id number projectItems(first:20,includeArchived:true){nodes{project{id}}}}}}}}}""", org=ORG, board=BOARD_NUMBER)["organization"]
+    project = found["projectV2"]["id"]
+    for repo in found["repositories"]["nodes"]:
+        for issue in repo["issues"]["nodes"]:
+            if any(item["project"]["id"] == project for item in issue["projectItems"]["nodes"]):
+                continue
+            if not dry:
+                graphql("mutation($p:ID!,$i:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$i}){item{id}}}", p=project, i=issue["id"])
+            print(f"{'would add' if dry else 'added'} {repo['nameWithOwner']}#{issue['number']}")
+
+
 if __name__ == "__main__":
-    draw(sys.argv[2]) if sys.argv[1] == "draw" else act("--dry-run" in sys.argv)
+    if sys.argv[1] == "draw":
+        draw(sys.argv[2])
+    else:
+        {"act": act, "board": board}[sys.argv[1]]("--dry-run" in sys.argv)

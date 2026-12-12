@@ -1,5 +1,6 @@
 # Looks after contributors: assigns an issue to the person whose pull request closes it, thanks people
-# for their first merged pull request, and keeps the wall of contributors up to date.
+# for their first merged pull request, keeps the wall of contributors up to date, and puts the issues
+# of every Lupa repository on the roadmap board.
 name: community
 
 on:
@@ -42,3 +43,9 @@ jobs:
           git push -q origin HEAD:refs/heads/community
       - name: Assign issues and say thank you
         run: python3 .github/scripts/community.py act
+      - name: Put new issues on the roadmap board
+        if: github.event_name != 'pull_request_target'
+        env:
+          # A fine-grained token of the organisation with one permission: Projects, read and write.
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: python3 .github/scripts/community.py board
