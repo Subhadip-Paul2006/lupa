@@ -1,0 +1,9 @@
+{
+  "name": "Lupa",
+  "image": "mcr.microsoft.com/devcontainers/java:21",
+  "features": { "ghcr.io/devcontainers/features/python:1": { "version": "3.12" } },
+  "onCreateCommand": "./scripts/workspace.sh && ./scripts/build.sh",
+  "postAttachCommand": "./scripts/try.sh",
+  "forwardPorts": [7400],
+  "portsAttributes": { "7400": { "label": "Lupa", "onAutoForward": "openPreview" } }
+}

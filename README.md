@@ -136,9 +136,26 @@ License: [Apache 2.0](LICENSE)
 | Chat with us | [Join our Slack](https://join.slack.com/t/uselupa/shared_invite/zt-4kc141ph1-OQWnCgz~rBDsYgsae9HKsw) |
 | Report a security problem | [Private report](https://github.com/uselupa/lupa/security/advisories/new), never a public issue |
 
+### Contributors
+
+<a href="https://github.com/uselupa/lupa/graphs/contributors"><img alt="The people who have contributed to Lupa" src="https://raw.githubusercontent.com/uselupa/lupa/community/wall.svg"></a>
+
+The empty place is yours: take anything from **Ready** on the [roadmap](https://github.com/orgs/uselupa/projects/2).
+
 ---
 
 ## Try it in two minutes
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/uselupa/lupa)
+
+**In the browser, with nothing to install:** the button opens a ready machine with Lupa running and a demo shop
+connected to it. **On your own machine,** with git and a JDK 17 or newer, one command does the same:
+
+```bash
+git clone https://github.com/uselupa/lupa.git && cd lupa && ./scripts/try.sh
+```
+
+Then find the bug: VIP customers get too much discount. The steps below do it by hand.
 
 You need a JDK, version 17 or newer, and the other Lupa repositories next to this one (see [Develop on all of Lupa](#develop-on-all-of-lupa)).
 
