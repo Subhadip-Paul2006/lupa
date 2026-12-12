@@ -1,0 +1,30 @@
+name: Homebrew
+
+on:
+  push:
+    branches: [main]
+    paths: ["Formula/**", "scripts/*homebrew*", ".github/workflows/homebrew.yml"]
+  pull_request:
+    paths: ["Formula/**", "scripts/*homebrew*", ".github/workflows/homebrew.yml", ".github/workflows/cicd.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release formula updates
+        run: python3 scripts/test-homebrew.py
+      - uses: Homebrew/actions/setup-homebrew@9938643fc0d849caeb9950072e7d54294e160eb2
+      - name: Install from the checked-out tap
+        run: |
+          brew tap --custom-remote uselupa/lupa "$GITHUB_WORKSPACE"
+          brew style --formula uselupa/lupa/lupa
+          brew install uselupa/lupa/lupa
+          brew test uselupa/lupa/lupa
+          lupa --version

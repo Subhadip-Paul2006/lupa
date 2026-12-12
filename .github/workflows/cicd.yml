@@ -177,6 +177,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Update the Homebrew formula
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern lupa-agent.zip --dir "$RUNNER_TEMP/homebrew" --repo "$GITHUB_REPOSITORY"
+          python3 scripts/update-homebrew.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/homebrew/lupa-agent.zip"
       - name: Point the README at this release
         run: |
           version="${GITHUB_REF_NAME#v}"
@@ -184,5 +190,5 @@ jobs:
           if git diff --quiet; then echo "README already on ${version}"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -qam "README: Maven example uses ${version} [skip ci]"
+          git commit -qam "Release: Maven example and Homebrew use ${version} [skip ci]"
           git push -q origin main

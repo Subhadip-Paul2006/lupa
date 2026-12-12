@@ -13,8 +13,9 @@ for artifact in asm asm-tree asm-commons; do
   jar_file="$LIB_DIR/$artifact-$ASM_VERSION.jar"
   if [ ! -f "$jar_file" ]; then
     echo "downloading $artifact $ASM_VERSION"
-    curl -fsSL -o "$jar_file" \
-      "https://repo1.maven.org/maven2/org/ow2/asm/$artifact/$ASM_VERSION/$artifact-$ASM_VERSION.jar"
+    curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o "$jar_file.tmp" \
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/$artifact/$ASM_VERSION/$artifact-$ASM_VERSION.jar"
+    mv "$jar_file.tmp" "$jar_file"
   fi
 done
 ASM="$LIB_DIR/asm-$ASM_VERSION.jar"

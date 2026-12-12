@@ -201,6 +201,19 @@ typed with a letter O instead of a zero.
 
 ## Install
 
+**Homebrew (macOS and Linux):** install the launcher and its Java and Python runtimes:
+
+```bash
+brew tap uselupa/lupa https://github.com/uselupa/lupa.git
+brew install uselupa/lupa/lupa
+lupa --version
+```
+
+Then run `lupa login --server http://HOST:7400 --key KEY` and `lupa run <your command>`
+or `lupa agent`. Upgrade with `brew update && brew upgrade uselupa/lupa/lupa`.
+This repository doubles as the tap; each release updates `Formula/lupa.rb` with the
+published agent archive's version and SHA-256. The server is installed separately below.
+
 **The server** is one jar and needs no settings to start:
 
 ```bash
