@@ -1,9 +1,9 @@
 class Lupa < Formula
   desc "Watch running Java and Python programs without restarting them"
   homepage "https://github.com/uselupa/lupa"
-  url "https://github.com/uselupa/lupa/releases/download/v0.39.2/lupa-agent.zip"
-  version "0.39.2"
-  sha256 "0c2fbaabe539f4b872e1fac89a264eb6eef5d50244c2b24b1574c8b1133abeb2"
+  url "https://github.com/uselupa/lupa/releases/download/v0.40.0/lupa-agent.zip"
+  version "0.40.0"
+  sha256 "659f89d4b0439be8316f3ce58e65ca0d83fe9929fb6d5c259efcdfdb45343ed4"
   license "Apache-2.0"
 
   depends_on "openjdk@21"
