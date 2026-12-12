@@ -14,6 +14,7 @@ ORG, HOME = "uselupa", "uselupa/lupa"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 RAW = f"https://raw.githubusercontent.com/{HOME}/community"
 BOARD_NUMBER = 2
+CREATOR = "ihakhverdiyev-dev"  # first on the wall, not counted as a contributor
 BOARD = f"https://github.com/orgs/{ORG}/projects/{BOARD_NUMBER}"
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 
@@ -92,25 +93,31 @@ def card(p, image):
 
 def wall(everyone, images):
     per, step = 8, 112
+    everyone = [{"login": CREATOR}] + everyone
     count = len(everyone) + 1  # the last place is for the reader
-    width, height = min(count, per) * step, ((count - 1) // per + 1) * 124
+    width, height = min(count, per) * step, ((count - 1) // per + 1) * 136
     cells, clips = [], []
     for i in range(count):
-        x, y = i % per * step + step // 2, i // per * 124 + 44
+        x, y = i % per * step + step // 2, i // per * 136 + 44
         if i < len(everyone):
             login = everyone[i]["login"]
             name = login if len(login) <= 14 else login[:13] + "…"
+            creator = login == CREATOR
+            ring = "#FFC857" if creator else "#FF6B4A"
+            role = "creator" if creator else f"contributor #{everyone[i]['number']}"
             clips.append(f'<clipPath id="p{i}"><circle cx="{x}" cy="{y}" r="34"/></clipPath>')
-            cells.append(f'<image href="{images[login]}" x="{x - 34}" y="{y - 34}" width="68" height="68" clip-path="url(#p{i})"/><circle cx="{x}" cy="{y}" r="37" fill="none" stroke="#FF6B4A" stroke-width="2"/>'
-                         f'<text x="{x}" y="{y + 58}" text-anchor="middle" font-family="{FONT}" font-size="12" font-weight="600" fill="#8b7c8e">{name}</text>')
+            cells.append(f'<image href="{images[login]}" x="{x - 34}" y="{y - 34}" width="68" height="68" clip-path="url(#p{i})"/><circle cx="{x}" cy="{y}" r="37" fill="none" stroke="{ring}" stroke-width="{3 if creator else 2}"/>'
+                         f'<text x="{x}" y="{y + 58}" text-anchor="middle" font-family="{FONT}" font-size="12" font-weight="600" fill="#8b7c8e">{name}</text>'
+                         f'<text x="{x}" y="{y + 74}" text-anchor="middle" font-family="{FONT}" font-size="10.5" font-weight="700" fill="{ring}">{role}</text>')
         else:
             cells.append(f'<circle cx="{x}" cy="{y}" r="36" fill="none" stroke="#FF6B4A" stroke-width="2" stroke-dasharray="6 6"/><path d="M{x - 9} {y}h18M{x} {y - 9}v18" stroke="#FF6B4A" stroke-width="2.5" stroke-linecap="round"/>'
                          f'<text x="{x}" y="{y + 58}" text-anchor="middle" font-family="{FONT}" font-size="12" font-weight="700" fill="#FF6B4A">you?</text>')
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{len(everyone)} people have contributed to Lupa"><defs>{"".join(clips)}</defs>{"".join(cells)}</svg>\n'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{len(everyone)} people make Lupa"><defs>{"".join(clips)}</defs>{"".join(cells)}</svg>\n'
 
 
 def draw(folder):
-    everyone, images = people(pulls()), {}
+    everyone = people(pulls())
+    images = {CREATOR: picture(api(f"users/{CREATOR}")["avatar_url"] + "&s=160")}
     os.makedirs(os.path.join(folder, "cards"), exist_ok=True)
     for p in everyone:
         images[p["login"]] = picture(p["avatar"])
