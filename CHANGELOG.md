@@ -4,6 +4,37 @@ All notable changes to Lupa are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.40.0] — 2026-12-13
+
+### Added
+- **Install the launcher with Homebrew** on macOS and Linux: `brew tap uselupa/lupa https://github.com/uselupa/lupa.git`,
+  then `brew install uselupa/lupa/lupa`. Thanks to @Subhadip-Paul2006.
+- **A capture shows what its condition looked at.** With a Java watch such as "only when `order.total < 0`", each
+  capture now also lists the value of `order.total`. A hidden name stays hidden.
+- **A hint when a condition can never match**, for example because it names a variable that does not exist
+  on that line (Java).
+- The server image has a health check, so `docker ps` shows whether the server answers. Thanks to @Subhadip-Paul2006.
+- Guides for [FastAPI](docs/try-it-fastapi.md) and [Django](docs/try-it-django.md), and a
+  [troubleshooting page](docs/troubleshooting.md), thanks to @Subhadip-Paul2006.
+- A Kotlin example, and a check that runs the Java agent on it.
+
+### Changed
+- The Spring Boot starter is compiled against Spring Boot 3.5 and Spring Framework 6.2.
+
+### Fixed
+- The body of a lambda was shown as run when only the line that creates the lambda had run. It is now
+  reported only when the lambda is called, and the block view says whether it was.
+- Variable names that contain characters with a meaning in regular expressions are handled correctly in
+  the web screen.
+
+### Security
+- Wrong passwords are counted for a name together with the address they come from, so a stranger can no longer
+  keep someone else locked out. Thirty wrong passwords from one address lock that address for a minute.
+  Behind a reverse proxy every request has the proxy's address, so there the limits are shared by everyone who
+  signs in through it: limit sign-in attempts in the proxy as well.
+- Old wrong-password counters are forgotten, so they no longer grow without limit.
+- The request body size limit now covers the connect endpoint too.
+
 ## [0.39.2] — 2026-12-12
 
 ### Changed
