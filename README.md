@@ -19,6 +19,13 @@ browser, drag over the lines you suspect, and watch what every variable was on e
 keeps running. Nothing is rebuilt, nothing is restarted, and when you stop watching the class goes
 back to its original code.
 
+## Contributors
+
+The people who make Lupa. The empty place is yours: take anything from **Ready** on the
+[roadmap](https://github.com/orgs/uselupa/projects/2).
+
+<a href="https://github.com/uselupa/lupa/graphs/contributors"><img alt="The people who have contributed to Lupa" src="https://raw.githubusercontent.com/uselupa/lupa/community/wall.svg"></a>
+
 ## Why Lupa
 
 - **No redeploy.** Attach to a program that is already running and look inside it within seconds.
@@ -135,12 +142,6 @@ License: [Apache 2.0](LICENSE)
 | Ask a question or share an idea | [Discussions](https://github.com/uselupa/lupa/discussions) |
 | Chat with us | [Join our Slack](https://join.slack.com/t/uselupa/shared_invite/zt-4kc141ph1-OQWnCgz~rBDsYgsae9HKsw) |
 | Report a security problem | [Private report](https://github.com/uselupa/lupa/security/advisories/new), never a public issue |
-
-### Contributors
-
-<a href="https://github.com/uselupa/lupa/graphs/contributors"><img alt="The people who have contributed to Lupa" src="https://raw.githubusercontent.com/uselupa/lupa/community/wall.svg"></a>
-
-The empty place is yours: take anything from **Ready** on the [roadmap](https://github.com/orgs/uselupa/projects/2).
 
 ---
 
