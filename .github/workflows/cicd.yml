@@ -45,7 +45,7 @@ jobs:
         with: { repository: uselupa/lupa-agent-python, ref: "${{ env.PARTS_REF }}", path: .ws/lupa-agent-python }
       - uses: actions/checkout@v7
         with: { repository: uselupa/lupa-examples, ref: "${{ env.PARTS_REF }}", path: .ws/lupa-examples }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21", cache: maven }
       - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
@@ -150,7 +150,7 @@ jobs:
           if [ -n "$CENTRAL_USERNAME" ]; then echo "CENTRAL=on" >> "$GITHUB_ENV"; else echo "::notice::No Maven Central credentials: the starter was not published to Maven Central"; fi
       - name: Set up Maven Central and signing
         if: env.CENTRAL == 'on'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
