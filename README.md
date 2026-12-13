@@ -21,10 +21,21 @@ back to its original code.
 
 ## Contributors
 
-The people who make Lupa. The empty place is yours: take anything from **Ready** on the
-[roadmap](https://github.com/orgs/uselupa/projects/2).
+The people who make Lupa. The empty place is yours.
 
 <a href="https://github.com/uselupa/lupa/graphs/contributors"><img alt="The people who have contributed to Lupa" src="https://raw.githubusercontent.com/uselupa/lupa/community/wall.svg"></a>
+
+**Want to join?** Comment on an issue and it is yours. You do not need to know the whole project.
+
+| You know… | Start with |
+|---|---|
+| Nothing about Lupa yet | [Good first issues](https://github.com/search?q=org%3Auselupa+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22&type=issues) |
+| Java or Kotlin | [Server](https://github.com/search?q=org%3Auselupa+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22area%3A+server%22&type=issues) · [Java agent](https://github.com/search?q=org%3Auselupa+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22area%3A+java+agent%22&type=issues) |
+| Python | [Python agent](https://github.com/search?q=org%3Auselupa+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22area%3A+python+agent%22&type=issues) |
+| HTML, CSS or JavaScript | [Web screen](https://github.com/search?q=org%3Auselupa+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22area%3A+web+screen%22&type=issues) |
+| Docker, CI or packaging | [Build and release](https://github.com/search?q=org%3Auselupa+is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22area%3A+build+and+release%22&type=issues) |
+
+[Roadmap](https://github.com/orgs/uselupa/projects/2) · [How to contribute](https://github.com/uselupa/.github/blob/main/CONTRIBUTING.md) · [Slack](https://join.slack.com/t/uselupa/shared_invite/zt-4kc141ph1-OQWnCgz~rBDsYgsae9HKsw)
 
 ## Why Lupa
 
@@ -729,9 +740,3 @@ To keep the repositories somewhere else, set `LUPA_WORKSPACE` to the folder that
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE).
-
-## Community
-
-[Contributing](https://github.com/uselupa/.github/blob/main/CONTRIBUTING.md) ·
-[Security](https://github.com/uselupa/.github/blob/main/SECURITY.md) ·
-[Code of conduct](https://github.com/uselupa/.github/blob/main/CODE_OF_CONDUCT.md)
