@@ -32,8 +32,7 @@ def message(login, missing, first):
     if missing:
         lines += ["", "Before we can merge it, please:", "", *(f"- {item}" for item in missing),
                   "", "The merge button stays closed until then. Write a comment here when it is done: this list is updated and the \"needs info\" label goes away by itself."]
-    if first:
-        lines += ["", f"Questions are welcome here or in our [Slack]({SLACK})."]
+    lines += ["", f"You are also invited to our Slack, where contributors ask questions and talk about what comes next: [join the Lupa community]({SLACK})."]
     return "\n".join(lines)
 
 
@@ -68,7 +67,7 @@ def main(repo, dry):
     owner, name = repo.split("/")
     answer = api("graphql", {"query": """query($owner:String!,$name:String!){repository(owner:$owner,name:$name){
 pullRequests(states:OPEN,first:100){nodes{number headRefOid commits(last:1){nodes{commit{status{contexts{context state description}}}}} body isDraft createdAt authorAssociation author{login __typename}
-labels(first:20){nodes{name}} closingIssuesReferences(first:5){nodes{number state repository{nameWithOwner}
+labels(first:20){nodes{name}} assignees{totalCount} closingIssuesReferences(first:5){nodes{number state repository{nameWithOwner}
 author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{login}}}}}}}}}""", "variables": {"owner": owner, "name": name}})
     if answer.get("errors"):
         raise SystemExit("::error::" + "; ".join(problem["message"] for problem in answer["errors"]))
@@ -103,6 +102,10 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
             status(pr, True, "Nothing is missing")
             continue
         login, number, path = author["login"], pr["number"], f"repos/{repo}/issues/{pr['number']}"
+        if not pr["assignees"]["totalCount"]:
+            print(f"assign #{number} to its author {login}")
+            if not dry:
+                api(path + "/assignees", {"assignees": [login]})
         first = login not in seen and pr["authorAssociation"] in ("NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR") and not merged_before(login)
         seen.add(login)
         missing = [] if starred(login) else [STAR]

@@ -1,12 +1,12 @@
-"""Checks the guides. Run by .github/workflows/checks.yml.
+"""Checks the guides of the repository it is started in. Run by .github/workflows/checks.yml.
 
   check_docs.py links         every link to a file here, or to a file or folder in a Lupa repository, leads somewhere
   check_docs.py manifests DIR writes the Kubernetes manifests found in the guides to DIR, one file for each"""
-import os, re, sys, urllib.error, urllib.request
+import os, re, subprocess, sys, urllib.error, urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-GUIDES = sorted([*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md")])
+ROOT = Path.cwd()
+GUIDES = [ROOT / name for name in subprocess.check_output(["git", "ls-files", "*.md"], text=True).splitlines()]
 
 
 def links():
