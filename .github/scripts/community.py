@@ -3,8 +3,8 @@
   community.py draw DIR   a card for everyone with a merged pull request, and the wall of contributors
   community.py act        assigns issues to the people whose open pull request closes them, and thanks
                           people for their first merged pull request (--dry-run only says what it would do)
-  community.py board      puts open issues of every Lupa repository on the roadmap board; needs PROJECT_TOKEN,
-                          a token that may write the organisation's projects
+  community.py board      puts open issues of every Lupa repository on the roadmap board and writes there who is
+                          working on them; needs PROJECT_TOKEN, a token that may write the organisation's projects
 
 Pull requests are read from every public Lupa repository; only issues in uselupa/lupa are assigned. The
 script never runs or checks out anything from a pull request."""
@@ -22,7 +22,7 @@ from stats_svg import FOX
 
 QUERY = """query($org:String!){organization(login:$org){repositories(first:30,privacy:PUBLIC){nodes{nameWithOwner
 pullRequests(first:100,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title body url state merged mergedAt
-authorAssociation author{login __typename avatarUrl(size:160)}
+authorAssociation assignees{totalCount} author{login __typename avatarUrl(size:160)}
 closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}}}}}}}"""
 
 
@@ -49,7 +49,8 @@ def pulls():
             short = r"|#" if repo["nameWithOwner"] == HOME else ""
             for number in re.findall(rf"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:{HOME}#|https://github\.com/{HOME}/issues/{short})(\d+)", pr["body"] or ""):
                 issues.add(int(number))
-            found.append({**pr, "repo": repo["nameWithOwner"], "login": author["login"], "avatar": author["avatarUrl"], "issues": sorted(issues)})
+            closes = {(n["repository"]["nameWithOwner"], n["number"]) for n in pr["closingIssuesReferences"]["nodes"]} | {(HOME, n) for n in issues}
+            found.append({**pr, "repo": repo["nameWithOwner"], "closes": closes, "login": author["login"], "avatar": author["avatarUrl"], "issues": sorted(issues)})
     return found
 
 
@@ -142,6 +143,11 @@ Want another one? Take anything from **Ready** on the [roadmap]({BOARD}), or tel
 def act(dry):
     prs = pulls()
     for pr in prs:
+        # GitHub only lets us assign someone to an issue they have written on, but always to their own pull request.
+        if pr["state"] == "OPEN" and pr["repo"] == HOME and not pr["assignees"]["totalCount"]:
+            if not dry:
+                api(f"repos/{HOME}/issues/{pr['number']}/assignees", {"assignees": [pr["login"]]})
+            print(f"pull request #{pr['number']} {'would go' if dry else '->'} {pr['login']}")
         for number in pr["issues"] if pr["state"] == "OPEN" else []:
             try:
                 issue = api(f"repos/{HOME}/issues/{number}")
@@ -193,6 +199,35 @@ id number projectItems(first:20,includeArchived:true){nodes{project{id}}}}}}}}}"
             if not dry:
                 graphql("mutation($p:ID!,$i:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$i}){item{id}}}", p=project, i=issue["id"])
             print(f"{'would add' if dry else 'added'} {repo['nameWithOwner']}#{issue['number']}")
+
+    # Who is working on an issue. The Assignees field stays empty for people who never wrote on the issue.
+    working = {}
+    for pr in pulls():
+        if pr["state"] == "OPEN" or pr["merged"]:
+            for issue in pr["closes"]:
+                names = working.setdefault(issue, [])
+                if "@" + pr["login"] not in names:
+                    names.insert(0, "@" + pr["login"])
+    after = None
+    while True:
+        page = graphql("""query($p:ID!,$after:String){node(id:$p){... on ProjectV2{field(name:"Contributor"){... on ProjectV2FieldCommon{id}}
+items(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id content{... on Issue{number repository{nameWithOwner}}}
+now:fieldValueByName(name:"Contributor"){... on ProjectV2ItemFieldTextValue{text}}}}}}}""", p=project, after=after)["node"]
+        if not page["field"]:
+            print("::warning::The board has no text field called Contributor")
+            return
+        for item in page["items"]["nodes"]:
+            content = item["content"] or {}
+            names = ", ".join(working.get((content["repository"]["nameWithOwner"], content["number"]), [])) if content.get("number") else ""
+            if not names or names == (item["now"] or {}).get("text"):
+                continue
+            if not dry:
+                graphql("""mutation($p:ID!,$i:ID!,$f:ID!,$t:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,
+value:{text:$t}}){projectV2Item{id}}}""", p=project, i=item["id"], f=page["field"]["id"], t=names)
+            print(f"{'would write' if dry else 'wrote'} {names} on {content['repository']['nameWithOwner']}#{content['number']}")
+        if not page["items"]["pageInfo"]["hasNextPage"]:
+            return
+        after = page["items"]["pageInfo"]["endCursor"]
 
 
 if __name__ == "__main__":

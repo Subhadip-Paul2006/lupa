@@ -4,9 +4,12 @@
 name: community
 
 on:
-  # Runs the script from main, never anything from the pull request: do not check out its code here.
-  pull_request_target:
-    types: [opened, reopened, edited, closed]
+  # A pull request, also one from a fork, starts CI/CD, and that starts this. It always runs the script from
+  # main, never anything from the pull request: do not check out its code here. GitHub blocks the
+  # pull_request_target event on public repositories.
+  workflow_run:
+    workflows: [CI/CD]
+    types: [requested]
   issues:
     types: [opened, reopened, closed, labeled, assigned, unassigned]
   schedule:
@@ -52,7 +55,6 @@ jobs:
       - name: Assign issues and say thank you
         run: python3 .github/scripts/community.py act
       - name: Put new issues on the roadmap board
-        if: github.event_name != 'pull_request_target'
         env:
           # A fine-grained token of the organisation with one permission: Projects, read and write.
           PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
