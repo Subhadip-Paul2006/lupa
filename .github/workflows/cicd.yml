@@ -30,6 +30,8 @@ jobs:
   build-check-release:
     name: Build, check${{ startsWith(github.ref, 'refs/tags/v') && ', release' || '' }}
     runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.released.outputs.released }}
     steps:
       # ---------- Sources ----------
       - uses: actions/checkout@v7
@@ -122,6 +124,10 @@ jobs:
           files: release/*
           body_path: NOTES.md
           generate_release_notes: true
+      - name: Say that the release is out # the Homebrew formula needs nothing that comes after this
+        id: released
+        if: env.IS_RELEASE == 'true'
+        run: echo "released=true" >> "$GITHUB_OUTPUT"
       - name: Log in to the container registry
         if: env.IS_RELEASE == 'true'
         uses: docker/login-action@v4
@@ -142,12 +148,32 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ github.ref_name }}
             ${{ env.IMAGE }}:latest
+
+  # Its own job: Sonatype can take half an hour to say "published", and nothing else has to wait for it.
+  maven-central:
+    name: Maven Central
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-check-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      published: ${{ steps.deploy.outputs.published }}
+    env:
+      CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+    steps:
       - name: Check for Maven Central credentials
-        if: env.IS_RELEASE == 'true'
-        env:
-          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
         run: |
           if [ -n "$CENTRAL_USERNAME" ]; then echo "CENTRAL=on" >> "$GITHUB_ENV"; else echo "::notice::No Maven Central credentials: the starter was not published to Maven Central"; fi
+      - uses: actions/checkout@v7
+        if: env.CENTRAL == 'on'
+        with: { repository: uselupa/lupa-protocol, ref: "${{ github.ref_name }}", path: lupa-protocol }
+      - uses: actions/checkout@v7
+        if: env.CENTRAL == 'on'
+        with: { repository: uselupa/lupa-agent-java, ref: "${{ github.ref_name }}", path: lupa-agent-java }
+      - uses: actions/checkout@v7
+        if: env.CENTRAL == 'on'
+        with: { repository: uselupa/lupa-spring-boot-starter, ref: "${{ github.ref_name }}", path: lupa-spring-boot-starter }
       - name: Set up Maven Central and signing
         if: env.CENTRAL == 'on'
         uses: actions/setup-java@v6
@@ -160,37 +186,47 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: GPG_PASSPHRASE
       - name: Publish the starter to Maven Central
+        id: deploy
         if: env.CENTRAL == 'on'
         env:
-          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: mvn -B -f .ws/lupa-spring-boot-starter/pom.xml -P release -DskipTests deploy
+        run: |
+          mvn -B -q -f lupa-protocol/pom.xml install -DskipTests
+          mvn -B -q -f lupa-agent-java/pom.xml install -DskipTests
+          mvn -B -f lupa-spring-boot-starter/pom.xml -P release -DskipTests deploy
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
-  # Prepares the Homebrew formula (and the Maven example in the README) for the version just released.
-  readme-version:
-    name: README version
-    if: startsWith(github.ref, 'refs/tags/v')
+  # main is protected, so the two jobs below push a branch each for a maintainer to merge.
+  homebrew-formula:
+    name: Homebrew formula
+    # Also when a later step of the release job failed: the formula only needs the GitHub release.
+    if: ${{ !cancelled() && needs.build-check-release.outputs.released == 'true' }}
     needs: build-check-release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
-      - name: Update the Homebrew formula
+      - name: Point the formula at this release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download "$GITHUB_REF_NAME" --pattern lupa-agent.zip --dir "$RUNNER_TEMP/homebrew" --repo "$GITHUB_REPOSITORY"
           python3 scripts/update-homebrew.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/homebrew/lupa-agent.zip"
-      - name: Point the README at this release
+          ./scripts/push-release-branch.sh "release-formula/$GITHUB_REF_NAME" "Release: Homebrew uses ${GITHUB_REF_NAME#v} [skip ci]"
+
+  readme-version:
+    name: README version
+    if: needs.maven-central.outputs.published == 'true'
+    needs: maven-central
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Point the Maven example at this release
         run: |
           version="${GITHUB_REF_NAME#v}"
           perl -0pi -e "s#(<artifactId>lupa-spring-boot-starter</artifactId>\s*<version>)[^<]*#\${1}${version}#" README.md
-          if git diff --quiet; then echo "README already on ${version}"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -qam "Release: Maven example and Homebrew use ${version} [skip ci]"
-          # main is protected, so the change goes to its own branch for a maintainer to merge.
-          git push -qf origin "HEAD:refs/heads/release-files/${GITHUB_REF_NAME}"
-          echo "::notice::Merge the branch release-files/${GITHUB_REF_NAME} to update the Homebrew formula"
+          ./scripts/push-release-branch.sh "release-readme/$GITHUB_REF_NAME" "Release: Maven example uses ${version} [skip ci]"
