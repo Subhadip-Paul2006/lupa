@@ -137,7 +137,7 @@ def thanks(p):
 
 Thank you. Your work is now part of Lupa, and you are on the [wall of contributors](https://github.com/{HOME}#contributors).
 
-Want another one? Take anything from **Ready** on the [roadmap]({BOARD}), or tell us here what you enjoy working on and we will look for something that fits."""
+Want another one? Take anything from **To do** on the [roadmap]({BOARD}), or tell us here what you enjoy working on and we will look for something that fits."""
 
 
 def act(dry):
