@@ -1,14 +1,16 @@
 # Looks after contributors: assigns an issue to the person whose pull request closes it, thanks people
 # for their first merged pull request, keeps the wall of contributors up to date, and puts the issues
-# of every Lupa repository on the roadmap board.
+# of every Lupa repository on the roadmap board and in Slack.
 name: community
 
 on:
   # Runs the script from main, never anything from the pull request: do not check out its code here.
   pull_request_target:
     types: [opened, reopened, edited, closed]
+  issues:
+    types: [opened, reopened, closed, labeled, assigned, unassigned]
   schedule:
-    - cron: "*/15 * * * *" # pull requests in the other Lupa repositories
+    - cron: "*/15 * * * *" # issues and pull requests in the other Lupa repositories
   workflow_dispatch:
 
 permissions:
@@ -32,13 +34,13 @@ jobs:
         run: python3 .github/scripts/community.py draw out
       - name: Publish them on the community branch
         run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch -q --depth 1 origin community && git worktree add -q pages FETCH_HEAD || git worktree add -q --orphan -b community pages
           cp -r out/. pages/
           cd pages
           git add -A
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -qm "Contributors"
           git push -q origin HEAD:refs/heads/community
       - name: Assign issues and say thank you
@@ -49,3 +51,14 @@ jobs:
           # A fine-grained token of the organisation with one permission: Projects, read and write.
           PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
         run: python3 .github/scripts/community.py board
+      - name: Update the cards in Slack
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+        run: python3 .github/scripts/slack.py pages/slack.json
+      - name: Remember which card is which
+        if: always()
+        run: |
+          [ -f pages/slack.json ] || exit 0
+          cd pages
+          git add slack.json
+          git diff --cached --quiet || { git commit -qm "Slack cards"; git push -q origin HEAD:refs/heads/community; }
