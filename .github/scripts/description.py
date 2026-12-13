@@ -16,7 +16,6 @@ import json, os, re, sys, urllib.error, urllib.request
 LABEL = "needs info"
 STATUS = "ready for review"  # required by the rules of the main branch
 MARK = "<!-- lupa-needs-info -->"
-SINCE = "2026-12-13T10:30:00Z"  # older pull requests were already answered by a person
 SLACK = "https://join.slack.com/t/uselupa/shared_invite/zt-4kc141ph1-OQWnCgz~rBDsYgsae9HKsw"
 STAR = 'First, star the project: https://github.com/uselupa/lupa. Lupa is free and open source, and stars are how other people find it.'
 TEST = 'Fill in "How was it tested?" in the description: the commands you ran and what you saw.'
@@ -31,7 +30,7 @@ def message(login, missing, first):
     if not missing:
         lines += ["", "Everything is here. A maintainer looks at it next."]
     if missing:
-        lines += ["", "Before a maintainer looks at it, please:", "", *(f"- {item}" for item in missing),
+        lines += ["", "Before we can merge it, please:", "", *(f"- {item}" for item in missing),
                   "", "The merge button stays closed until then. Write a comment here when it is done: this list is updated and the \"needs info\" label goes away by itself."]
     if first:
         lines += ["", f"Questions are welcome here or in our [Slack]({SLACK})."]
@@ -85,6 +84,9 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
             page += 1
         return login in stars
 
+    def merged_before(login):
+        return api(f"search/issues?q=is:pr+is:merged+org:uselupa+author:{login}&per_page=1")["total_count"] > 0
+
     def status(pr, ready, text):
         now = (pr["commits"]["nodes"][0]["commit"]["status"] or {"contexts": []})["contexts"]
         state = "success" if ready else "failure"
@@ -99,7 +101,7 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
             status(pr, True, "Nothing is missing")
             continue
         login, number, path = author["login"], pr["number"], f"repos/{repo}/issues/{pr['number']}"
-        first = login not in seen and pr["authorAssociation"] in ("NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR")
+        first = login not in seen and pr["authorAssociation"] in ("NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR") and not merged_before(login)
         seen.add(login)
         missing = [] if starred(login) else [STAR]
         if not tested(pr["body"]):
@@ -120,9 +122,9 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
         names = [SHORT[item] for item in missing] + ([SHORT[ISSUE]] if silent else [])
         if silent:
             missing.append(ISSUE.format(" and ".join(silent)))
-        if pr["isDraft"] or pr["createdAt"] < SINCE:
+        if pr["isDraft"]:
             if dry:
-                print(f"#{number} is left alone (a draft, or from before this rule); missing: {missing}")
+                print(f"#{number} is a draft and left alone; missing: {missing}")
             status(pr, True, "Nothing is missing")
             continue
         status(pr, not missing, "Missing: " + ", ".join(names) if missing else "Nothing is missing")
