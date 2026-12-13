@@ -13,7 +13,7 @@ W="${LUPA_WORKSPACE:-$(cd "$root/.." && pwd)}"   # folder that holds the sibling
 if [ "$#" -eq 0 ]; then
   echo "usage: scripts/stress.sh <jar>..."; exit 2
 fi
-ASM_VERSION=9.7.1
+ASM_VERSION=9.11.1
 LIB_DIR="${ASM_DIR:-$root/build/lib}"
 mkdir -p "$root/build/stress"
 javac --release 17 -cp "$root/build/agent" -d "$root/build/stress" \

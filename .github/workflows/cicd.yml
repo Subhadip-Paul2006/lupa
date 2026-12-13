@@ -117,7 +117,7 @@ jobs:
           awk -v v="## [${GITHUB_REF_NAME#v}]" 'index($0,v)==1{on=1;next} on&&/^## \[/{exit} on' CHANGELOG.md > NOTES.md
       - name: Publish the GitHub release
         if: env.IS_RELEASE == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: release/*
           body_path: NOTES.md

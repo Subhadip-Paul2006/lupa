@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 W="${LUPA_WORKSPACE:-$(cd .. && pwd)}"   # folder that holds the sibling Lupa repositories
 
-ASM_VERSION=9.7.1
+ASM_VERSION=9.11.1
 LIB_DIR="${ASM_DIR:-build/lib}"
 mkdir -p build/lib
 
