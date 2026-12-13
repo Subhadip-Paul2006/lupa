@@ -7,11 +7,13 @@ of every Lupa repository.
 2. The author wrote on the issue the pull request closes, so others see it is taken. GitHub only lets us assign
    people who did that, and this assigns them when the issue is in the same repository.
 
-Until then the pull request has the label "needs info". It only reads text: it never checks out or runs anything
+Until then the pull request has the label "needs info", and the required status "ready for review" keeps the merge
+button closed. Every open pull request gets that status, because a missing one also blocks. It only reads text: it never checks out or runs anything
 from a pull request."""
 import json, os, re, sys, urllib.error, urllib.request
 
 LABEL = "needs info"
+STATUS = "ready for review"  # required by the rules of the main branch
 MARK = "<!-- lupa-needs-info -->"
 SINCE = "2026-12-13T10:30:00Z"  # older pull requests were already answered by a person
 SLACK = "https://join.slack.com/t/uselupa/shared_invite/zt-4kc141ph1-OQWnCgz~rBDsYgsae9HKsw"
@@ -59,15 +61,25 @@ def main(repo, dry):
 
     owner, name = repo.split("/")
     answer = api("graphql", {"query": """query($owner:String!,$name:String!){repository(owner:$owner,name:$name){
-pullRequests(states:OPEN,first:100){nodes{number body isDraft createdAt authorAssociation author{login __typename}
+pullRequests(states:OPEN,first:100){nodes{number headRefOid commits(last:1){nodes{commit{status{contexts{context state}}}}} body isDraft createdAt authorAssociation author{login __typename}
 labels(first:20){nodes{name}} closingIssuesReferences(first:5){nodes{number state repository{nameWithOwner}
 author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{login}}}}}}}}}""", "variables": {"owner": owner, "name": name}})
     if answer.get("errors"):
         raise SystemExit("::error::" + "; ".join(problem["message"] for problem in answer["errors"]))
     seen = set()
+
+    def status(pr, ready, text):
+        now = (pr["commits"]["nodes"][0]["commit"]["status"] or {"contexts": []})["contexts"]
+        state = "success" if ready else "failure"
+        if state.upper() not in [one["state"] for one in now if one["context"] == STATUS]:
+            print(f"#{pr['number']}: {STATUS}: {state}")
+            if not dry:
+                api(f"repos/{repo}/statuses/{pr['headRefOid']}", {"state": state, "context": STATUS, "description": text})
+
     for pr in sorted(answer["data"]["repository"]["pullRequests"]["nodes"], key=lambda one: one["number"]):
         author = pr["author"]
         if not author or author["__typename"] != "User" or pr["authorAssociation"] in ("OWNER", "MEMBER"):
+            status(pr, True, "Nothing is missing")
             continue
         login, number, path = author["login"], pr["number"], f"repos/{repo}/issues/{pr['number']}"
         first = login not in seen and pr["authorAssociation"] in ("NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR")
@@ -91,7 +103,9 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
         if pr["isDraft"] or pr["createdAt"] < SINCE:
             if dry:
                 print(f"#{number} is left alone (a draft, or from before this rule); missing: {missing}")
+            status(pr, True, "Nothing is missing")
             continue
+        status(pr, not missing, "See the comment in the pull request" if missing else "Nothing is missing")
         labelled = LABEL in [label["name"] for label in pr["labels"]["nodes"]]
         if missing and not labelled:
             print(f"#{number}: needs info: {missing}")
