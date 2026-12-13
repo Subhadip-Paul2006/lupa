@@ -72,17 +72,19 @@ labels(first:20){nodes{name}} closingIssuesReferences(first:5){nodes{number stat
 author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{login}}}}}}}}}""", "variables": {"owner": owner, "name": name}})
     if answer.get("errors"):
         raise SystemExit("::error::" + "; ".join(problem["message"] for problem in answer["errors"]))
-    seen, stars = set(), set()
+    seen, stars = set(), {}
 
     def starred(login):
-        page = 1
-        while not stars or page > 1:
-            people = api(f"repos/uselupa/lupa/stargazers?per_page=100&page={page}")
-            stars.update(person["login"] for person in people)
-            if len(people) < 100:
-                break
-            page += 1
-        return login in stars
+        """Looks in the public list of the person, newest first: the token of a workflow may not read who starred a project."""
+        if login not in stars:
+            stars[login] = False
+            for page in range(1, 11):
+                projects = api(f"users/{login}/starred?per_page=100&page={page}")
+                if any(project["full_name"] == "uselupa/lupa" for project in projects):
+                    stars[login] = True
+                if stars[login] or len(projects) < 100:
+                    break
+        return stars[login]
 
     def merged_before(login):
         return api(f"search/issues?q=is:pr+is:merged+org:uselupa+author:{login}&per_page=1")["total_count"] > 0
