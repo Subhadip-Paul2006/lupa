@@ -31,7 +31,7 @@ def message(login, missing, first):
         lines += ["", "Everything is here. A maintainer looks at it next."]
     if missing:
         lines += ["", "Before we can merge it, please:", "", *(f"- {item}" for item in missing),
-                  "", "The merge button stays closed until then. Write a comment here when it is done: this list is updated and the \"needs info\" label goes away by itself."]
+                  "", "**When you are finished, write \"done\" in a comment on this pull request.** I check again within a minute or two and update this list. The merge button stays closed until everything is here."]
     lines += ["", f"You are also invited to our Slack, where contributors ask questions and talk about what comes next: [join the Lupa community]({SLACK})."]
     return "\n".join(lines)
 
@@ -132,7 +132,7 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
                 print(f"#{number} is a draft and left alone; missing: {missing}")
             status(pr, True, "Nothing is missing")
             continue
-        status(pr, not missing, "Missing: " + ", ".join(names) if missing else "Nothing is missing")
+        status(pr, not missing, "Missing: " + ", ".join(names) + ". Then comment \"done\" here" if missing else "Nothing is missing")
         labelled = LABEL in [label["name"] for label in pr["labels"]["nodes"]]
         if missing and not labelled:
             print(f"#{number}: needs info: {missing}")
