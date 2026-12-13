@@ -1,10 +1,11 @@
-"""Holds a pull request until the two things a reviewer needs are there. Run by .github/workflows/community.yml
+"""Holds a pull request until three things are there. Run by .github/workflows/community.yml
 of every Lupa repository.
 
   description.py OWNER/REPO [--dry-run]
 
-1. The description says how the change was tested.
-2. The author wrote on the issue the pull request closes, so others see it is taken. GitHub only lets us assign
+1. The author starred uselupa/lupa.
+2. The description says how the change was tested.
+3. The author wrote on the issue the pull request closes, so others see it is taken. GitHub only lets us assign
    people who did that, and this assigns them when the issue is in the same repository.
 
 Until then the pull request has the label "needs info", and the required status "ready for review" keeps the merge
@@ -17,6 +18,7 @@ STATUS = "ready for review"  # required by the rules of the main branch
 MARK = "<!-- lupa-needs-info -->"
 SINCE = "2026-12-13T10:30:00Z"  # older pull requests were already answered by a person
 SLACK = "https://join.slack.com/t/uselupa/shared_invite/zt-4kc141ph1-OQWnCgz~rBDsYgsae9HKsw"
+STAR = 'First, star the project: https://github.com/uselupa/lupa. Lupa is free and open source, and stars are how other people find it.'
 TEST = 'Fill in "How was it tested?" in the description: the commands you ran and what you saw.'
 ISSUE = 'Leave a short comment on {}, for example "I\'m on it", so others see it is taken and we can assign you.'
 
@@ -27,7 +29,7 @@ def message(login, missing, first):
         lines += ["", "Before a maintainer looks at it, please:", "", *(f"- {item}" for item in missing),
                   "", "Write a comment here when it is done, and the \"needs info\" label goes away by itself."]
     if first:
-        lines += ["", f"Questions are welcome here or in our [Slack]({SLACK}). And if you like the project, a star helps other people find it."]
+        lines += ["", f"Questions are welcome here or in our [Slack]({SLACK})."]
     return "\n".join(lines)
 
 
@@ -66,7 +68,17 @@ labels(first:20){nodes{name}} closingIssuesReferences(first:5){nodes{number stat
 author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{login}}}}}}}}}""", "variables": {"owner": owner, "name": name}})
     if answer.get("errors"):
         raise SystemExit("::error::" + "; ".join(problem["message"] for problem in answer["errors"]))
-    seen = set()
+    seen, stars = set(), set()
+
+    def starred(login):
+        page = 1
+        while not stars or page > 1:
+            people = api(f"repos/uselupa/lupa/stargazers?per_page=100&page={page}")
+            stars.update(person["login"] for person in people)
+            if len(people) < 100:
+                break
+            page += 1
+        return login in stars
 
     def status(pr, ready, text):
         now = (pr["commits"]["nodes"][0]["commit"]["status"] or {"contexts": []})["contexts"]
@@ -84,7 +96,9 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
         login, number, path = author["login"], pr["number"], f"repos/{repo}/issues/{pr['number']}"
         first = login not in seen and pr["authorAssociation"] in ("NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR")
         seen.add(login)
-        missing = [] if tested(pr["body"]) else [TEST]
+        missing = [] if starred(login) else [STAR]
+        if not tested(pr["body"]):
+            missing.append(TEST)
         silent = []
         for issue in pr["closingIssuesReferences"]["nodes"]:
             where = issue["repository"]["nameWithOwner"]
