@@ -149,7 +149,11 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
                 api(f"{path}/labels/{LABEL.replace(' ', '%20')}", method="DELETE")
         if dry:
             continue
-        mine = [c for c in api(path + "/comments?per_page=100") if MARK in (c["body"] or "") and c["user"]["type"] == "Bot"]
+        talk = api(path + "/comments?per_page=100")
+        if missing and talk and talk[-1]["user"]["type"] != "Bot" and re.match(r"\W*done\b", talk[-1]["body"] or "", re.I):
+            print(f"#{number}: answer \"done\"")  # once: after this the last comment is ours
+            api(path + "/comments", {"body": f"Thanks, I checked again. Still missing from @{login}:\n\n" + "\n".join(f"- {item}" for item in missing)})
+        mine = [c for c in talk if MARK in (c["body"] or "") and c["user"]["type"] == "Bot"]
         if not mine and (missing or first):
             api(path + "/comments", {"body": message(login, missing, first)})
         elif mine and mine[0]["body"].strip() != message(login, missing, "welcome to Lupa" in mine[0]["body"]).strip():
