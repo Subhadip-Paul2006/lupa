@@ -7,7 +7,7 @@ and the like first), and it has not had an outside security review yet.
 
 ## What you need
 
-- An application you can restart once: Java on JDK 17 or newer (Spring Boot or plain), or Python 3.12 or newer (Django, FastAPI, a script)
+- An application you can restart once: Java on JDK 17 or newer (Spring Boot or plain), or Python 3.12 or newer (Django, FastAPI, Flask, a script)
 - A JDK 17 or newer for the server
 - From this package: `lupa-server.jar` and the folder `lupa-agent/` (one agent for Java and Python)
 
@@ -72,8 +72,8 @@ under another name. The lists on that screen show the server's own machine and e
 `lupa run`.
 
 For Python, search for a module such as `orders.views` where the steps below say class. The Python
-part is newer than the Java one: it is checked with FastAPI on uvicorn and Django on gunicorn, not
-yet with Celery, Flask or a large real project. Step-by-step guides with a demo that has a bug on purpose: [FastAPI](try-it-fastapi.md) and [Django](try-it-django.md). If it misbehaves in yours, that is exactly what we
+part is newer than the Java one: it is checked with FastAPI on uvicorn, Django on gunicorn and Flask, not
+yet with Celery or a large real project. Step-by-step guides with a demo that has a bug on purpose: [FastAPI](try-it-fastapi.md), [Django](try-it-django.md) and [Flask](try-it-flask.md). If it misbehaves in yours, that is exactly what we
 want to hear. The launcher is a shell script: on Windows, use WSL.
 
 ## 3. Watch something
