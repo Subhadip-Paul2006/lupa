@@ -10,7 +10,7 @@ on:
   issues:
     types: [opened, reopened, closed, labeled, assigned, unassigned]
   schedule:
-    - cron: "*/15 * * * *" # issues and pull requests in the other Lupa repositories
+    - cron: "7,22,37,52 * * * *" # issues and pull requests in the other Lupa repositories
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,12 @@ jobs:
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch -q --depth 1 origin community && git worktree add -q pages FETCH_HEAD || git worktree add -q --orphan -b community pages
           cp -r out/. pages/
+          # Slack cannot show an SVG: a still PNG of each card, drawn only for a new person.
+          for card in pages/cards/*.svg; do
+            [ -f "${card%.svg}.png" ] && continue
+            command -v rsvg-convert > /dev/null || { sudo apt-get update -qq && sudo apt-get install -yqq librsvg2-bin > /dev/null; }
+            sed 's/<rect class="s"[^>]*>//' "$card" | rsvg-convert --zoom 2 > "${card%.svg}.png"
+          done
           cd pages
           git add -A
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi

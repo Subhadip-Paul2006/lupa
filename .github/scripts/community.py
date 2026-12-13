@@ -21,7 +21,7 @@ FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 from stats_svg import FOX
 
 QUERY = """query($org:String!){organization(login:$org){repositories(first:30,privacy:PUBLIC){nodes{nameWithOwner
-pullRequests(first:100,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title body state merged mergedAt
+pullRequests(first:100,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title body url state merged mergedAt
 authorAssociation author{login __typename avatarUrl(size:160)}
 closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}}}}}}}"""
 
