@@ -111,6 +111,155 @@ audit entries in memory and serves those; older lines stay in the files.
 - High availability. One server process; agents keep retrying while it is down and lose nothing
   they are still holding in memory (the latest 200 events each).
 
+## 6. Kubernetes
+
+Deploy the server into a Kubernetes cluster with a Deployment, Service, PersistentVolumeClaim for the
+data folder, and a Secret for the agent key:
+
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lupa
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: lupa-agent-key
+  namespace: lupa
+type: Opaque
+data:
+  key: <base64-encoded-agent-key>
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lupa-data
+  namespace: lupa
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lupa-server
+  namespace: lupa
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: lupa-server
+  template:
+    metadata:
+      labels:
+        app: lupa-server
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+      containers:
+        - name: lupa-server
+          image: ghcr.io/uselupa/lupa-server:v0.40.0
+          env:
+            - name: LUPA_AGENT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: lupa-agent-key
+                  key: key
+          ports:
+            - containerPort: 7400
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 7400
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 7400
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: lupa-data
+              mountPath: /home/lupa/data
+      volumes:
+        - name: lupa-data
+          persistentVolumeClaim:
+            claimName: lupa-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lupa-server
+  namespace: lupa
+spec:
+  selector:
+    app: lupa-server
+  ports:
+    - name: http
+      port: 7400
+      targetPort: 7400
+  type: ClusterIP
+```
+
+The server is reachable at `lupa-server.lupa.svc.cluster.local:7400` from any pod in the cluster, in any namespace.
+With this manifest the server speaks plain HTTP inside the cluster.
+
+No `LUPA_USERS` is set, so no tokens are in the Deployment. The first account is created in the web screen
+with the setup code the server prints when it starts with no account yet; read it with
+`kubectl logs -n lupa deployment/lupa-server`.
+
+The image runs as the non-root `lupa` user (uid and gid 999 in `v0.40.0`). A fresh volume is often owned by
+root, so the pod sets `fsGroup: 999`: the kubelet makes the data volume writable by that group before the
+server starts. One replica with `strategy: Recreate` keeps two pods from sharing the data folder.
+
+Agents are started with the same agent key, as `key=...` in the javaagent option or through the
+`LUPA_AGENT_KEY` environment variable in the application's pod:
+
+```bash
+java -javaagent:/opt/lupa/lupa-agent.jar=server=http://lupa-server.lupa.svc.cluster.local:7400,app=orders,key=<key-from-secret>,stderr=off \
+     -jar orders.jar
+```
+
+or, without changing the start command, in the container of the application's Deployment:
+
+```yaml
+env:
+  - name: LUPA_AGENT_KEY
+    valueFrom:
+      secretKeyRef:
+        name: lupa-agent-key
+        key: key
+  - name: JAVA_TOOL_OPTIONS
+    value: "-javaagent:/opt/lupa/lupa-agent.jar=server=http://lupa-server.lupa.svc.cluster.local:7400,app=orders,stderr=off"
+```
+
+A pod can only read a Secret of its own namespace, so an application outside `lupa` needs a copy of
+`lupa-agent-key` in its namespace. In both cases `lupa-agent.jar` has to be in the application's container.
+
+Check connectivity with:
+
+```bash
+curl http://lupa-server.lupa.svc.cluster.local:7400/health
+```
+
+Traffic from outside the cluster should go through an Ingress with TLS: the Ingress terminates TLS and
+forwards plain HTTP to the Service. Agents outside the cluster cannot resolve the `.svc.cluster.local`
+name, so they use that Ingress address (`https://...`) instead; for a quick try,
+`kubectl port-forward -n lupa svc/lupa-server 7400:7400` and `http://127.0.0.1:7400` works too.
+
+`LUPA_DISCOVER` is not covered by this setup: it finds programs in other containers on a single Docker
+host, as below. In Kubernetes, start the agent in the application's own pod, as above.
+
 ## Programs in Docker containers
 
 A container has its own process numbers and its own files, so a program in one is not seen from
