@@ -1,0 +1,114 @@
+"""Holds a pull request until the two things a reviewer needs are there. Run by .github/workflows/community.yml
+of every Lupa repository.
+
+  description.py OWNER/REPO [--dry-run]
+
+1. The description says how the change was tested.
+2. The author wrote on the issue the pull request closes, so others see it is taken. GitHub only lets us assign
+   people who did that, and this assigns them when the issue is in the same repository.
+
+Until then the pull request has the label "needs info". It only reads text: it never checks out or runs anything
+from a pull request."""
+import json, os, re, sys, urllib.error, urllib.request
+
+LABEL = "needs info"
+MARK = "<!-- lupa-needs-info -->"
+SINCE = "2026-12-13T10:30:00Z"  # older pull requests were already answered by a person
+SLACK = "https://join.slack.com/t/uselupa/shared_invite/zt-4kc141ph1-OQWnCgz~rBDsYgsae9HKsw"
+TEST = 'Fill in "How was it tested?" in the description: the commands you ran and what you saw.'
+ISSUE = 'Leave a short comment on {}, for example "I\'m on it", so others see it is taken and we can assign you.'
+
+
+def message(login, missing, first):
+    lines = [MARK, f"Hi @{login}, {'welcome to Lupa and thank you for your first pull request!' if first else 'thank you for the pull request!'}"]
+    if missing:
+        lines += ["", "Before a maintainer looks at it, please:", "", *(f"- {item}" for item in missing),
+                  "", "Write a comment here when it is done, and the \"needs info\" label goes away by itself."]
+    if first:
+        lines += ["", f"Questions are welcome here or in our [Slack]({SLACK}). And if you like the project, a star helps other people find it."]
+    return "\n".join(lines)
+
+
+def tested(body):
+    """Does the description say how the change was tested?"""
+    text = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
+    text = "\n".join(line for line in text.splitlines() if not re.match(r"\s*[-*] \[[ xX]\]", line))
+    parts = re.split(r"(?m)^#{1,6}\s+(.*)$", text)
+    for heading, content in zip(parts[1::2], parts[2::2]):
+        if re.search(r"(?i)\btest|verif", heading):
+            if len(re.sub(r"\W", "", content)) >= 15:
+                return True
+    # Written without the template: a part that starts with "Validation:" or "Testing:" and says something.
+    part = re.search(r"(?im)^\W*(?:validation|testing|tests|tested|verification)\b\W*", text)
+    if part and len(re.sub(r"\W", "", text[part.end():])) >= 40:
+        return True
+    # Written without the template: a command, its output or a picture next to a word about testing.
+    if not re.search(r"(?i)\b(tested|tests?|verified|verif\w+|ran|checked|output|screenshots?)\b", text):
+        return False
+    return bool(re.search(r"```|!\[|<img", text)
+                or re.search(r"(?im)^.*\b(tested|verified|ran|checked)\b.*`[^`]+`.*$", text))
+
+
+def main(repo, dry):
+    def api(path, data=None, method=None):
+        request = urllib.request.Request("https://api.github.com/" + path, method=method,
+                                         data=None if data is None else json.dumps(data).encode(),
+                                         headers={"Accept": "application/vnd.github+json", "Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]})
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            return json.loads(answer.read() or "null")
+
+    owner, name = repo.split("/")
+    answer = api("graphql", {"query": """query($owner:String!,$name:String!){repository(owner:$owner,name:$name){
+pullRequests(states:OPEN,first:100){nodes{number body isDraft createdAt authorAssociation author{login __typename}
+labels(first:20){nodes{name}} closingIssuesReferences(first:5){nodes{number state repository{nameWithOwner}
+author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{login}}}}}}}}}""", "variables": {"owner": owner, "name": name}})
+    if answer.get("errors"):
+        raise SystemExit("::error::" + "; ".join(problem["message"] for problem in answer["errors"]))
+    seen = set()
+    for pr in sorted(answer["data"]["repository"]["pullRequests"]["nodes"], key=lambda one: one["number"]):
+        author = pr["author"]
+        if not author or author["__typename"] != "User" or pr["authorAssociation"] in ("OWNER", "MEMBER"):
+            continue
+        login, number, path = author["login"], pr["number"], f"repos/{repo}/issues/{pr['number']}"
+        first = login not in seen and pr["authorAssociation"] in ("NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR")
+        seen.add(login)
+        missing = [] if tested(pr["body"]) else [TEST]
+        silent = []
+        for issue in pr["closingIssuesReferences"]["nodes"]:
+            where = issue["repository"]["nameWithOwner"]
+            assigned = [person["login"] for person in issue["assignees"]["nodes"]]
+            wrote = login in [c["author"]["login"] for c in issue["comments"]["nodes"] if c["author"]] + [(issue["author"] or {}).get("login")]
+            if issue["state"] != "OPEN" or login in assigned:
+                continue
+            if not wrote:
+                silent.append(f"{where}#{issue['number']}")
+            elif where == repo and not assigned:
+                print(f"assign #{issue['number']} to {login}")
+                if not dry:
+                    api(f"repos/{repo}/issues/{issue['number']}/assignees", {"assignees": [login]})
+        if silent:
+            missing.append(ISSUE.format(" and ".join(silent)))
+        if pr["isDraft"] or pr["createdAt"] < SINCE:
+            if dry:
+                print(f"#{number} is left alone (a draft, or from before this rule); missing: {missing}")
+            continue
+        labelled = LABEL in [label["name"] for label in pr["labels"]["nodes"]]
+        if missing and not labelled:
+            print(f"#{number}: needs info: {missing}")
+            if not dry:
+                try:
+                    api(f"repos/{repo}/labels", {"name": LABEL, "color": "D9A514", "description": "Waiting for the author: see the comment in the pull request"})
+                except urllib.error.HTTPError as problem:
+                    if problem.code != 422:  # 422: the label is already there
+                        raise
+                api(path + "/labels", {"labels": [LABEL]})
+        if labelled and not missing:
+            print(f"#{number}: complete")
+            if not dry:
+                api(f"{path}/labels/{LABEL.replace(' ', '%20')}", method="DELETE")
+        if (missing or first) and not dry and not any(MARK in (c["body"] or "") for c in api(path + "/comments?per_page=100")):
+            api(path + "/comments", {"body": message(login, missing, first)})
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], "--dry-run" in sys.argv)

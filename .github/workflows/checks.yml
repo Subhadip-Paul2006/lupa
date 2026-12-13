@@ -1,0 +1,38 @@
+# Quick checks that say what is wrong within a minute: the workflow files, the links in the guides and
+# the Kubernetes manifests in them. Separate from CI/CD, because a mistake in cicd.yml stops CI/CD itself.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    name: Workflows and guides
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Workflow files
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color -shellcheck= -pyflakes=
+      - name: Links in the guides
+        if: "!cancelled()"
+        run: python3 .github/scripts/check_docs.py links
+      - name: Kubernetes manifests in the guides
+        if: "!cancelled()"
+        run: |
+          python3 .github/scripts/check_docs.py manifests "$RUNNER_TEMP/manifests"
+          [ -n "$(ls "$RUNNER_TEMP/manifests")" ] || exit 0
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/kubeconform.tgz" https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+          echo "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  $RUNNER_TEMP/kubeconform.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/kubeconform.tgz" -C "$RUNNER_TEMP" kubeconform
+          "$RUNNER_TEMP/kubeconform" -strict -summary -ignore-missing-schemas "$RUNNER_TEMP/manifests"

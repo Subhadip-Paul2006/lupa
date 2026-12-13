@@ -14,6 +14,8 @@ on:
     types: [opened, reopened, closed, labeled, assigned, unassigned]
   schedule:
     - cron: "7,22,37,52 * * * *" # issues and pull requests in the other Lupa repositories
+  issue_comment: # "I'm on it" on an issue, or "done" on a pull request
+    types: [created]
   workflow_dispatch:
 
 permissions:
@@ -71,7 +73,8 @@ jobs:
           git add slack.json
           git diff --cached --quiet || { git commit -qm "Slack cards"; git push -q origin HEAD:refs/heads/community; }
 
-  # Puts "needs info" on a pull request that does not say how it was tested, and takes it off again.
+  # Puts "needs info" on a pull request that does not say how it was tested or whose author did not write on
+  # the issue, assigns the author, and takes the label off again.
   description:
     runs-on: ubuntu-latest
     timeout-minutes: 5
