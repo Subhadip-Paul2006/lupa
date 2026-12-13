@@ -23,7 +23,7 @@ build/lupa-agent/lupa run --server http://127.0.0.1:7424 --key $KEY --app kotlin
 PIDS="$PIDS $!"
 sleep 7
 python3 - "$TOKEN" <<'PY'
-import json, sys, time, urllib.request
+import json, re, sys, time, urllib.request
 token = sys.argv[1]
 
 def call(path, method="GET", body=None):
@@ -44,6 +44,8 @@ if not any(app["app"] == "kotlin-demo" and any(agent["online"] for agent in app[
 block = watch(kind="line", line=29, endLine=35, **{"class": "demo.MainKt"})
 discount = watch(kind="line", line=17, endLine=26, **{"class": "demo.MainKt"})
 errors = watch(kind="exception", **{"class": "demo.Coupons"})
+lambda_lines = watch(kind="line", line=58, endLine=59, **{"class": "demo.MainKt"})
+through_let = watch(kind="exception", **{"class": "demo.MainKt"})
 time.sleep(14)
 
 def events(probe):
@@ -54,6 +56,16 @@ if not any(e["location"] == "MainKt:30" and 'basket=Basket{customer="' in e["tex
     fail("a data class was not shown field by field: " + json.dumps(shown[:2])[:400])
 if not {"MainKt:31", "MainKt:32", "MainKt:33", "MainKt:34"} <= {e["location"] for e in shown}:
     fail("the lines of a function with map and let were not all captured: " + json.dumps(sorted({e["location"] for e in shown})))
+# The lines of a lambda given to an inline function, and an exception that passes through one: the compiler
+# copies the function in with variables of its own ("$i$f$map", "destination$iv$iv"), which nobody wrote.
+inlined, passed = events(lambda_lines), events(through_let)
+if not any(e["location"] == "MainKt:59" and "price=" in e["text"] and "item=Item{" in e["text"] for e in inlined):
+    fail("the variables inside map were not shown: " + json.dumps([e["text"] for e in inlined[:3]])[:600])
+if not any("it=\" spring1O \"" in e["text"] for e in passed):
+    fail("the variable inside let was not shown with the exception: " + json.dumps([e["text"] for e in passed[:3]])[:600])
+made_up = sorted({name for e in inlined + passed for name in re.findall(r"[\w$]*\$iv\b|\$i\$[\w$-]+", e["text"])})
+if made_up:
+    fail("the compiler's helper variables were listed: " + ", ".join(made_up))
 branches = {e["location"] for e in events(discount)}
 if not {"MainKt:19", "MainKt:20", "MainKt:23", "MainKt:24"} & branches or "MainKt:24" not in branches:
     fail("the branches of a when and the VIP line were not captured: " + json.dumps(sorted(branches)))
@@ -61,5 +73,5 @@ raised = events(errors)
 if not any(e["text"].startswith("java.lang.IllegalArgumentException: unknown coupon") and "code=\" spring1O \"" in e["text"] for e in raised):
     fail("an exception thrown inside an object was reported as " + json.dumps([e["text"][:200] for e in raised[:2]]))
 print("OK: a Kotlin program is watched: data classes, an object, an extension function, when, map and let; "
-      "lines, blocks and exceptions are captured with their values")
+      "lines, blocks and exceptions are captured with their values, without the compiler's helper variables")
 PY

@@ -94,7 +94,7 @@ at each method it passed.
   errors on a class.
 - A block is at most 60 lines.
 - Values are captured as text, cut at 200 characters.
-- Kotlin works (data classes, objects, `when`, `map` and `let` are checked on every release), with one blemish: inside an inline function such as `map`, the compiler's own helper variables (names starting with `$`) are listed too. JDK versions below 17 and native images have not been tested.
+- Kotlin works (data classes, objects, `when`, `map` and `let` are checked on every release), with one blemish up to 0.40.0: inside an inline function such as `map`, the compiler's own helper variables (such as `$i$f$map`) are listed too. JDK versions below 17 and native images have not been tested.
 
 ## What we would like to hear
 

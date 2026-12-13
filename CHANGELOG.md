@@ -4,6 +4,12 @@ All notable changes to Lupa are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Kotlin: inside an inline function such as `map` or `let`, a capture no longer lists the compiler's helper
+  variables (`$i$f$map`, `destination$iv$iv`), only the ones in your code.
+
 ## [0.40.0] — 2026-12-13
 
 ### Added
