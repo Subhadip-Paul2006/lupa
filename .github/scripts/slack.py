@@ -11,6 +11,7 @@ from community import ORG, api
 
 ISSUES, PULLS = "#issues", "#pull-requests"
 ART = f"https://raw.githubusercontent.com/{ORG}/lupa/main/docs/brand/slack"
+LOOK = "2"  # change it when the cards look different, and every card in Slack is drawn again
 MANY = 6  # more new issues than this in one go become one message, not a flood
 
 QUERY = """query($org:String!){organization(login:$org){repositories(first:30,privacy:PUBLIC){nodes{name
@@ -59,7 +60,7 @@ def layout(art, colour, top, item, foot, buttons):
               "accessory": {"type": "image", "image_url": f"{ART}/{art}.png", "alt_text": art}}, context(foot)]
     if buttons:
         blocks.append({"type": "actions", "elements": buttons})
-    return {"text": esc(item["title"]), "attachments": [{"color": colour, "fallback": esc(item["title"]), "blocks": blocks}]}
+    return {"text": "", "attachments": [{"color": colour, "fallback": esc(item["title"]), "blocks": blocks}]}
 
 
 def issue_card(repo, issue):
@@ -98,7 +99,7 @@ def digest(cards):
     blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": f"*{len(cards)} new things to work on*\n" + "\n".join(lines)},
                "accessory": {"type": "image", "image_url": f"{ART}/idea.png", "alt_text": "idea"}},
               {"type": "actions", "elements": [button("Open the roadmap", f"https://github.com/orgs/{ORG}/projects/2", True)]}]
-    return {"text": f"{len(cards)} new things to work on", "attachments": [{"color": "#FF6B4A", "blocks": blocks}]}
+    return {"text": "", "attachments": [{"color": "#FF6B4A", "fallback": f"{len(cards)} new things to work on", "blocks": blocks}]}
 
 
 def slack(method, **data):
@@ -140,7 +141,7 @@ def main(path, dry):
         todo += [(p, pull_card, "pull", PULLS) for p in repo["pullRequests"]["nodes"] if p["author"] and p["author"]["__typename"] == "User" and not p["isDraft"]]
         for item, draw, kind, channel in todo:
             key, (state, card) = f"{repo['name']}#{item['number']}", draw(repo["name"], item)
-            state += " | " + item["title"]
+            state += f" | {item['title']} | {LOOK}"
             old = known.get(key)
             if old is None:
                 if item["state"] != "OPEN" or (first and kind == "issue" and not state.startswith("free Good first issue")):
