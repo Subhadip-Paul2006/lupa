@@ -23,11 +23,16 @@ TEST = 'Fill in "How was it tested?" in the description: the commands you ran an
 ISSUE = 'Leave a short comment on {}, for example "I\'m on it", so others see it is taken and we can assign you.'
 
 
+SHORT = {STAR: "star", TEST: "test result", ISSUE: "comment on the issue"}
+
+
 def message(login, missing, first):
     lines = [MARK, f"Hi @{login}, {'welcome to Lupa and thank you for your first pull request!' if first else 'thank you for the pull request!'}"]
+    if not missing:
+        lines += ["", "Everything is here. A maintainer looks at it next."]
     if missing:
         lines += ["", "Before a maintainer looks at it, please:", "", *(f"- {item}" for item in missing),
-                  "", "Write a comment here when it is done, and the \"needs info\" label goes away by itself."]
+                  "", "The merge button stays closed until then. Write a comment here when it is done: this list is updated and the \"needs info\" label goes away by itself."]
     if first:
         lines += ["", f"Questions are welcome here or in our [Slack]({SLACK})."]
     return "\n".join(lines)
@@ -63,7 +68,7 @@ def main(repo, dry):
 
     owner, name = repo.split("/")
     answer = api("graphql", {"query": """query($owner:String!,$name:String!){repository(owner:$owner,name:$name){
-pullRequests(states:OPEN,first:100){nodes{number headRefOid commits(last:1){nodes{commit{status{contexts{context state}}}}} body isDraft createdAt authorAssociation author{login __typename}
+pullRequests(states:OPEN,first:100){nodes{number headRefOid commits(last:1){nodes{commit{status{contexts{context state description}}}}} body isDraft createdAt authorAssociation author{login __typename}
 labels(first:20){nodes{name}} closingIssuesReferences(first:5){nodes{number state repository{nameWithOwner}
 author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{login}}}}}}}}}""", "variables": {"owner": owner, "name": name}})
     if answer.get("errors"):
@@ -83,8 +88,8 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
     def status(pr, ready, text):
         now = (pr["commits"]["nodes"][0]["commit"]["status"] or {"contexts": []})["contexts"]
         state = "success" if ready else "failure"
-        if state.upper() not in [one["state"] for one in now if one["context"] == STATUS]:
-            print(f"#{pr['number']}: {STATUS}: {state}")
+        if (state.upper(), text) not in [(one["state"], one["description"]) for one in now if one["context"] == STATUS]:
+            print(f"#{pr['number']}: {STATUS}: {state}, {text}")
             if not dry:
                 api(f"repos/{repo}/statuses/{pr['headRefOid']}", {"state": state, "context": STATUS, "description": text})
 
@@ -112,6 +117,7 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
                 print(f"assign #{issue['number']} to {login}")
                 if not dry:
                     api(f"repos/{repo}/issues/{issue['number']}/assignees", {"assignees": [login]})
+        names = [SHORT[item] for item in missing] + ([SHORT[ISSUE]] if silent else [])
         if silent:
             missing.append(ISSUE.format(" and ".join(silent)))
         if pr["isDraft"] or pr["createdAt"] < SINCE:
@@ -119,7 +125,7 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
                 print(f"#{number} is left alone (a draft, or from before this rule); missing: {missing}")
             status(pr, True, "Nothing is missing")
             continue
-        status(pr, not missing, "See the comment in the pull request" if missing else "Nothing is missing")
+        status(pr, not missing, "Missing: " + ", ".join(names) if missing else "Nothing is missing")
         labelled = LABEL in [label["name"] for label in pr["labels"]["nodes"]]
         if missing and not labelled:
             print(f"#{number}: needs info: {missing}")
@@ -134,8 +140,13 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
             print(f"#{number}: complete")
             if not dry:
                 api(f"{path}/labels/{LABEL.replace(' ', '%20')}", method="DELETE")
-        if (missing or first) and not dry and not any(MARK in (c["body"] or "") for c in api(path + "/comments?per_page=100")):
+        if dry:
+            continue
+        mine = [c for c in api(path + "/comments?per_page=100") if MARK in (c["body"] or "") and c["user"]["type"] == "Bot"]
+        if not mine and (missing or first):
             api(path + "/comments", {"body": message(login, missing, first)})
+        elif mine and mine[0]["body"].strip() != message(login, missing, "welcome to Lupa" in mine[0]["body"]).strip():
+            api(f"repos/{repo}/issues/comments/{mine[0]['id']}", {"body": message(login, missing, "welcome to Lupa" in mine[0]["body"])}, method="PATCH")
 
 
 if __name__ == "__main__":
