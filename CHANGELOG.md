@@ -4,7 +4,18 @@ All notable changes to Lupa are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.40.1] — 2026-12-13
+
+### Added
+- **A light theme for the web screen.** It follows the setting of your system, or choose light or dark in
+  Settings. Thanks to @flaviomartil.
+- **Change your password in the web screen.** Everyone can change their own, and an administrator can set a
+  new one for someone else. The person's other sessions end.
+- A [guide for Flask](docs/try-it-flask.md) and a Flask example, thanks to @flaviomartil.
+
+### Changed
+- The Spring Boot starter warns in the log when it fetches the agent over plain http from another machine.
+- The Homebrew formula is updated soon after a release; it no longer waits for Maven Central.
 
 ### Fixed
 - Kotlin: inside an inline function such as `map` or `let`, a capture no longer lists the compiler's helper
