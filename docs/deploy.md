@@ -167,7 +167,7 @@ spec:
         fsGroup: 999
       containers:
         - name: lupa-server
-          image: ghcr.io/uselupa/lupa-server:v0.40.0
+          image: ghcr.io/uselupa/lupa-server:v0.41.0
           env:
             - name: LUPA_AGENT_KEY
               valueFrom:
@@ -218,7 +218,7 @@ No `LUPA_USERS` is set, so no tokens are in the Deployment. The first account is
 with the setup code the server prints when it starts with no account yet; read it with
 `kubectl logs -n lupa deployment/lupa-server`.
 
-The image runs as the non-root `lupa` user (uid and gid 999 in `v0.40.0`). A fresh volume is often owned by
+The image runs as the non-root `lupa` user (uid and gid 999). A fresh volume is often owned by
 root, so the pod sets `fsGroup: 999`: the kubelet makes the data volume writable by that group before the
 server starts. One replica with `strategy: Recreate` keeps two pods from sharing the data folder.
 

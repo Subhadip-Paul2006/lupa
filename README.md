@@ -701,6 +701,7 @@ lupa-protocol              language-neutral description of probes, events and th
 lupa-agent-java            the Java agent, the command line tool and the `lupa` launcher (bin/lupa)
 lupa-agent-python          the Python agent, on the same protocol (Python 3.12 or newer, standard library only)
 lupa-server                the server: agents, probes, events, audit, storage, the HTTP interface and the web screen
+lupa-web                   the source of the web screen (React); its build is copied into lupa-server
 lupa-spring-boot-starter   the Spring Boot starter
 lupa-intellij-plugin       the IntelliJ IDEA plugin
 lupa-examples              demo application, programs of hard-to-instrument methods, of secrets and of features, and a benchmark
@@ -715,7 +716,7 @@ try all the parts together, so they expect the other repositories in the same fo
 
 ```bash
 mkdir lupa-workspace && cd lupa-workspace
-for repo in lupa lupa-protocol lupa-agent-java lupa-server lupa-spring-boot-starter lupa-agent-python lupa-intellij-plugin lupa-examples; do
+for repo in lupa lupa-protocol lupa-agent-java lupa-server lupa-web lupa-spring-boot-starter lupa-agent-python lupa-intellij-plugin lupa-examples; do
   git clone https://github.com/uselupa/$repo.git
 done
 cd lupa

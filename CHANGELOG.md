@@ -4,6 +4,21 @@ All notable changes to Lupa are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.41.0] — 2026-12-14
+
+### Added
+- **A new web screen.** Your watches and the classes of the application are always on the left, the code is in
+  the middle and the values are on the right. It shows which lines ran, what came in before the block, and the
+  different ways your code went through it. There are separate pages for all watches and for requests, and it
+  fits a phone. Its source is in [lupa-web](https://github.com/uselupa/lupa-web).
+- **The server image also runs on ARM** (`linux/arm64`): Apple silicon, Graviton and other ARM servers.
+  Thanks to @flaviomartil.
+- `--allow-origin` (or `LUPA_ALLOW_ORIGIN`) lets a web page from another address use the server. It is off by default.
+- A guide for [running the server on Kubernetes](docs/deploy.md#6-kubernetes), thanks to @flaviomartil.
+
+### Changed
+- The server image is published in a step of its own, so a problem with it does not hold up the rest of a release.
+
 ## [0.40.1] — 2026-12-13
 
 ### Added
