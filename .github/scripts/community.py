@@ -55,9 +55,9 @@ def pulls():
 
 
 def people(prs):
-    """Everyone with a merged pull request, in the order they joined."""
+    """Everyone with a merged pull request, in the order they joined. Not the creator, who is first on the wall anyway."""
     by = {}
-    for pr in sorted((p for p in prs if p["merged"]), key=lambda p: p["mergedAt"]):
+    for pr in sorted((p for p in prs if p["merged"] and p["login"] != CREATOR), key=lambda p: p["mergedAt"]):
         person = by.setdefault(pr["login"], {"login": pr["login"], "avatar": pr["avatar"], "first": pr, "merged": 0})
         person["merged"] += 1
     return [{**p, "number": i + 1} for i, p in enumerate(by.values())]

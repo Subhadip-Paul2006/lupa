@@ -16,6 +16,7 @@ import json, os, re, sys, urllib.error, urllib.request
 LABEL = "needs info"
 STATUS = "ready for review"  # required by the rules of the main branch
 MARK = "<!-- lupa-needs-info -->"
+CREATOR = "ihakhverdiyev-dev"  # GitHub tells a workflow "contributor" instead of "member" when the membership is private
 SLACK = "https://join.slack.com/t/uselupa/shared_invite/zt-4kc141ph1-OQWnCgz~rBDsYgsae9HKsw"
 STAR = 'First, star the project: https://github.com/uselupa/lupa. Lupa is free and open source, and stars are how other people find it.'
 TEST = 'Fill in "How was it tested?" in the description: the commands you ran and what you saw.'
@@ -98,7 +99,7 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
 
     for pr in sorted(answer["data"]["repository"]["pullRequests"]["nodes"], key=lambda one: one["number"]):
         author = pr["author"]
-        if not author or author["__typename"] != "User" or pr["authorAssociation"] in ("OWNER", "MEMBER"):
+        if not author or author["__typename"] != "User" or pr["authorAssociation"] in ("OWNER", "MEMBER") or author["login"] == CREATOR:
             status(pr, True, "Nothing is missing")
             continue
         login, number, path = author["login"], pr["number"], f"repos/{repo}/issues/{pr['number']}"
