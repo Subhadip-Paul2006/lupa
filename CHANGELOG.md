@@ -4,6 +4,15 @@ All notable changes to Lupa are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.41.1] — 2026-12-14
+
+### Changed
+- **Clearer sign-in screens.** Creating the first account, signing in and using an access token now share one design.
+
+### Fixed
+- Reloading the page while signed in no longer shows the sign-in form for a moment. A short waiting screen is
+  shown until the saved session is checked.
+
 ## [0.41.0] — 2026-12-14
 
 ### Added
