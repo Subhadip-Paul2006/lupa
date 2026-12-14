@@ -47,7 +47,7 @@ def pulls():
                 continue
             issues = {n["number"] for n in pr["closingIssuesReferences"]["nodes"] if n["repository"]["nameWithOwner"] == HOME}
             short = r"|#" if repo["nameWithOwner"] == HOME else ""
-            for number in re.findall(rf"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:{HOME}#|https://github\.com/{HOME}/issues/{short})(\d+)", pr["body"] or ""):
+            for number in re.findall(rf"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|references?|part of):?\s+(?:{HOME}#|https://github\.com/{HOME}/issues/{short})(\d+)", pr["body"] or ""):
                 issues.add(int(number))
             closes = {(n["repository"]["nameWithOwner"], n["number"]) for n in pr["closingIssuesReferences"]["nodes"]} | {(HOME, n) for n in issues}
             found.append({**pr, "repo": repo["nameWithOwner"], "closes": closes, "login": author["login"], "avatar": author["avatarUrl"], "issues": sorted(issues)})

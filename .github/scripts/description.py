@@ -5,7 +5,7 @@ of every Lupa repository.
 
 1. The author starred uselupa/lupa.
 2. The description says how the change was tested.
-3. The author wrote on the issue the pull request closes, so others see it is taken. GitHub only lets us assign
+3. The author wrote on the issue the pull request closes or names with "Refs uselupa/lupa#1", so others see it is taken. GitHub only lets us assign
    people who did that, and this assigns them when the issue is in the same repository.
 
 Until then the pull request has the label "needs info", and the required status "ready for review" keeps the merge
@@ -35,6 +35,12 @@ def message(login, missing, first):
                   "", "**When you are finished, write \"done\" in a comment on this pull request.** I check again within a minute or two and update this list. The merge button stays closed until everything is here."]
     lines += ["", f"You are also invited to our Slack, where contributors ask questions and talk about what comes next: [join the Lupa community]({SLACK})."]
     return "\n".join(lines)
+
+
+def named(body):
+    """The numbers of the uselupa/lupa issues named like "Refs uselupa/lupa#65". GitHub does not count "Refs" as a link, so they are not in its own list."""
+    text = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
+    return sorted({int(n) for n in re.findall(r"(?i)\b(?:refs?|references?|part of):?\s+(?:uselupa/lupa#|https://github\.com/uselupa/lupa/issues/)(\d+)", text)})
 
 
 def tested(body):
@@ -86,6 +92,21 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
                     break
         return stars[login]
 
+    def issue_named(number):
+        """The same shape as GitHub's own list of linked issues; None when there is no such issue."""
+        place = f"repos/uselupa/lupa/issues/{number}"
+        try:
+            one = api(place)
+            if "pull_request" in one:
+                return None
+            wrote = api(place + "/comments?per_page=100")
+        except urllib.error.HTTPError as problem:
+            if problem.code in (404, 410):
+                return None
+            raise
+        return {"number": number, "state": one["state"].upper(), "repository": {"nameWithOwner": "uselupa/lupa"}, "author": one["user"],
+                "assignees": {"nodes": one["assignees"]}, "comments": {"nodes": [{"author": c["user"]} for c in wrote]}}
+
     def merged_before(login):
         return api(f"search/issues?q=is:pr+is:merged+org:uselupa+author:{login}&per_page=1")["total_count"] > 0
 
@@ -113,7 +134,11 @@ author{login} assignees(first:10){nodes{login}} comments(last:100){nodes{author{
         if not tested(pr["body"]):
             missing.append(TEST)
         silent = []
-        for issue in pr["closingIssuesReferences"]["nodes"]:
+        linked = pr["closingIssuesReferences"]["nodes"]
+        for wanted in named(pr["body"]):
+            if not any(one["number"] == wanted and one["repository"]["nameWithOwner"] == "uselupa/lupa" for one in linked):
+                linked = linked + [one for one in [issue_named(wanted)] if one]
+        for issue in linked:
             where = issue["repository"]["nameWithOwner"]
             assigned = [person["login"] for person in issue["assignees"]["nodes"]]
             wrote = login in [c["author"]["login"] for c in issue["comments"]["nodes"] if c["author"]] + [(issue["author"] or {}).get("login")]
