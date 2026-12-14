@@ -630,7 +630,7 @@ start command to change:
 <dependency>
   <groupId>io.github.uselupa</groupId>
   <artifactId>lupa-spring-boot-starter</artifactId>
-  <version>0.40.1</version>
+  <version>0.41.0</version>
 </dependency>
 ```
 
