@@ -1,0 +1,41 @@
+name: Check released Lupa agent on Java 11
+on:
+  push:
+    branches: [test/java11-agent-compat]
+permissions:
+  contents: read
+jobs:
+  java11:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '11'
+      - name: Verify Java 11 rejects the official Java 17 agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          dir="$(mktemp -d)"
+          curl --fail --silent --show-error --location --retry 2 --output "$dir/lupa-agent.zip" 'https://github.com/uselupa/lupa/releases/download/v0.41.1/lupa-agent.zip'
+          printf '%s  %s\n' '35827ecb918aec5da06ab493eaa5f9bd062e343ea624bb65f768a1e5da37c569' "$dir/lupa-agent.zip" | sha256sum --check -
+          unzip -q "$dir/lupa-agent.zip" -d "$dir/release"
+          jar="$(find "$dir/release" -type f -name lupa-agent.jar -print -quit)"
+          test -n "$jar"
+          printf '%s\n' 'public class Smoke { public static void main(String[] args) { System.out.println("JAVA11_SMOKE_OK"); } }' > "$dir/Smoke.java"
+          java -version
+          javac "$dir/Smoke.java"
+          test "$(java -cp "$dir" Smoke)" = JAVA11_SMOKE_OK
+          set +e
+          timeout 15s java "-javaagent:$jar" -cp "$dir" Smoke >"$dir/agent.log" 2>&1
+          rc=$?
+          set -e
+          cat "$dir/agent.log"
+          test "$rc" -ne 0
+          test "$rc" -ne 124
+          grep -q 'UnsupportedClassVersionError' "$dir/agent.log"
+          grep -q 'class file version 61' "$dir/agent.log"
+          grep -q '55.0' "$dir/agent.log"
+          ! grep -q JAVA11_SMOKE_OK "$dir/agent.log"
