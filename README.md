@@ -230,6 +230,9 @@ typed with a letter O instead of a zero.
 
 ## Install
 
+The Java agent requires **Java 17 or newer in the application JVM**, whether it is attached
+at runtime or loaded at startup. Java 8 and Java 11 are not supported.
+
 **Homebrew (macOS and Linux):** install the launcher and its Java and Python runtimes:
 
 ```bash

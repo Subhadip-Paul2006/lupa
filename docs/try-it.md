@@ -7,7 +7,7 @@ and the like first), and it has not had an outside security review yet.
 
 ## What you need
 
-- An application you can restart once: Java on JDK 17 or newer (Spring Boot or plain), or Python 3.12 or newer (Django, FastAPI, Flask, a script)
+- An application you can restart once: Java on JDK 17 or newer (Spring Boot or plain), or Python 3.12 or newer (Django, FastAPI, Flask, a script). The Java agent cannot load into an application running on Java 8 or Java 11.
 - A JDK 17 or newer for the server
 - From this package: `lupa-server.jar` and the folder `lupa-agent/` (one agent for Java and Python)
 
@@ -94,7 +94,7 @@ at each method it passed.
   errors on a class.
 - A block is at most 60 lines.
 - Values are captured as text, cut at 200 characters.
-- Kotlin works (data classes, objects, `when`, `map` and `let` are checked on every release), with one blemish up to 0.40.0: inside an inline function such as `map`, the compiler's own helper variables (such as `$i$f$map`) are listed too. JDK versions below 17 and native images have not been tested.
+- Kotlin works (data classes, objects, `when`, `map` and `let` are checked on every release), with one blemish up to 0.40.0: inside an inline function such as `map`, the compiler's own helper variables (such as `$i$f$map`) are listed too. Native images have not been tested.
 
 ## What we would like to hear
 
