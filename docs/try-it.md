@@ -59,8 +59,10 @@ on. For an older Python (3.12 or 3.13), or to watch a program from its very firs
 
 The three settings can also come from the environment (`LUPA_SERVER`, `LUPA_APP`,
 `LUPA_AGENT_KEY`), which is the easy way in a container: copy the `lupa-agent` folder into the image
-and start through `lupa run -- ...`. A Spring Boot application can use the starter jar instead: add
-it as a dependency and set `lupa.server` and `lupa.key`.
+and start through `lupa run -- ...`. A Spring Boot 3 application can use the starter jar instead:
+add it as a dependency and set `lupa.server` and `lupa.key`. Spring Boot 2 applications on Java 17
+or newer can use the [standalone Java agent](../README.md#many-instances-the-server) instead,
+without the starter.
 
 Nothing changes in the application until you set a watch. Removing a watch restores the original
 code. If a setting is missing, your program is still started, without Lupa, and one line says why.

@@ -272,7 +272,7 @@ the server's address and key already filled in:
 | Anything you start with a command: Java, Python, a script that starts both | `lupa login --server http://HOST:7400 --key KEY` once, then `lupa run <the command you already use>` (named after the folder, or `--app orders`) |
 | Container or platform | Copy the `lupa-agent` folder into the image, set `LUPA_SERVER`, `LUPA_APP`, `LUPA_AGENT_KEY`, and start through `lupa run -- ...` |
 | Already running Java, cannot restart | Pick it in the web screen, or `java -jar lupa-agent/lupa-agent.jar attach <pid>` on the same machine (needs a JDK) |
-| Spring Boot, from the build | Add the starter and two settings, see [Spring Boot starter](#spring-boot-starter) |
+| Spring Boot 3, from the build | Add the starter and two settings, see [Spring Boot starter](#spring-boot-starter) |
 
 `lupa agent` is the agent for a whole machine. It runs as one process, looks for the programs of
 its own user every few seconds and tells the server, so the web screen shows one list per machine.
@@ -623,8 +623,12 @@ an executor) is recorded only on the thread that received it. Only someone who m
 
 ## Spring Boot starter
 
-One dependency and two settings connect a Spring Boot application; there is no file to copy and no
-start command to change:
+The starter supports **Spring Boot 3 only**. For Spring Boot 2 on Java 17 or newer, skip the
+starter dependency and [start with the standalone Java agent](#many-instances-the-server)
+instead.
+
+One dependency and two settings connect a Spring Boot 3 application; there is no file to copy
+and no start command to change:
 
 ```xml
 <dependency>
